@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Activity</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#FAF7F0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Activity">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --paper: #FAF7F0;
+    --ink: #2B2A26;
+    --ink-soft: #6E6B60;
+    --line: #E4DFD1;
+    --yellow: #C9C9C4;
+    --light-green: #7C9D39;
+    --medium-green: #528124;
+    --dark-green: #2D6514;
+    --empty: #EFEAE0;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 24px 20px 40px;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 28px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 18px;
+  }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    margin: 0;
+  }
+
+  .today-pill {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 12px;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  nav.tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 24px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 9px 0;
+    text-align: center;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .tab:first-child { border-radius: 6px 0 0 6px; }
+  .tab:last-child { border-radius: 0 6px 6px 0; }
+  .tab + .tab { border-left: none; }
+  .tab.active {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+
+  .nav-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  .nav-row .period-label {
+    font-family: 'Iowan Old Style', Georgia, serif;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .nav-btn {
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    width: 32px;
+    height: 32px;
+    font-size: 15px;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .nav-btn:hover { background: var(--empty); }
+
+  .nav-controls { display: flex; gap: 6px; }
+
+  /* MONTH VIEW */
+  .month-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+  }
+  .weekday-hdr {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-soft);
+    text-align: center;
+    padding-bottom: 4px;
+  }
+  .month-cell {
+    aspect-ratio: 1;
+    border-radius: 8px;
+    background: var(--empty);
+    border: 1px solid var(--line);
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: 5px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 10px;
+    color: var(--ink-soft);
+    cursor: pointer;
+    position: relative;
+    user-select: none;
+  }
+  .month-cell.filled { color: rgba(0,0,0,0.45); }
+  .month-cell.empty-pad { visibility: hidden; }
+  .month-cell.today { box-shadow: 0 0 0 2px var(--ink); }
+  .month-cell:hover { transform: scale(1.03); }
+
+  /* YEAR VIEW */
+  .year-grid {
+    display: grid;
+    grid-template-columns: repeat(21, 1fr);
+    gap: 2px;
+  }
+  .year-cell {
+    aspect-ratio: 1;
+    border-radius: 1.5px;
+    background: var(--empty);
+    cursor: pointer;
+  }
+  .year-cell.today { box-shadow: 0 0 0 1px var(--ink); }
+
+  /* Color classes */
+  .c-yellow { background: var(--yellow) !important; border-color: var(--yellow) !important; }
+  .c-light-green { background: var(--light-green) !important; border-color: var(--light-green) !important; }
+  .c-medium-green { background: var(--medium-green) !important; border-color: var(--medium-green) !important; }
+  .c-dark-green { background: var(--dark-green) !important; border-color: var(--dark-green) !important; }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    gap: 14px;
+    margin-top: 28px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 11px;
+    color: var(--ink-soft);
+    flex-wrap: wrap;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+
+  .hint {
+    text-align: center;
+    color: var(--ink-soft);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 11px;
+    margin: 10px 0 0;
+  }
+
+  .data-io {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 14px;
+  }
+  .io-btn {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 11px;
+    background: none;
+    border: none;
+    color: var(--ink-soft);
+    cursor: pointer;
+    text-decoration: underline;
+  }
+
+  .loading-note {
+    text-align: center;
+    color: var(--ink-soft);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 12px;
+    padding: 20px 0;
+  }
+
+  @media (max-width: 480px) {
+    .year-grid { grid-template-columns: repeat(15, 1fr); gap: 1.5px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <h1>Activity</h1>
+    <div class="today-pill" id="todayPill"></div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-view="month">Month</button>
+    <button class="tab" data-view="year">Year</button>
+  </nav>
+
+  <div class="nav-row">
+    <button class="nav-btn" id="prevBtn">‹</button>
+    <div class="period-label" id="periodLabel">—</div>
+    <div class="nav-controls">
+      <button class="nav-btn" id="todayBtn" title="Jump to today">•</button>
+      <button class="nav-btn" id="nextBtn">›</button>
+    </div>
+  </div>
+
+  <div id="viewContainer">
+    <div class="loading-note">Loading…</div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><span class="legend-dot c-yellow"></span>Neutral</div>
+    <div class="legend-item"><span class="legend-dot c-light-green"></span>10%</div>
+    <div class="legend-item"><span class="legend-dot c-medium-green"></span>20–40%</div>
+    <div class="legend-item"><span class="legend-dot c-dark-green"></span>50%+</div>
+  </div>
+  <p class="hint">Tap a day to cycle: neutral → 10% → 20–40% → 50%+ → clear.</p>
+  <div class="data-io">
+    <button class="io-btn" id="exportBtn">Export data</button>
+    <button class="io-btn" id="importBtn">Import data</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  const COLOR_CLASS = {
+    'yellow': 'c-yellow',
+    'light-green': 'c-light-green',
+    'medium-green': 'c-medium-green',
+    'dark-green': 'c-dark-green'
+  };
+
+  // Tap-cycle order: empty -> yellow -> light-green -> medium-green -> dark-green -> empty
+  const CYCLE = [null, 'yellow', 'light-green', 'medium-green', 'dark-green'];
+
+  let entries = {}; // { "YYYY-MM-DD": "color-key" }
+  let currentView = 'month';
+  let anchorDate = new Date(); // date used to compute the visible period
+
+  const todayKey = fmtKey(new Date());
+
+  function fmtKey(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  async function loadEntries() {
+    try {
+      const raw = localStorage.getItem('activity-entries');
+      if (raw) entries = JSON.parse(raw);
+    } catch (e) {
+      entries = {};
+    }
+  }
+
+  async function saveEntries() {
+    try {
+      localStorage.setItem('activity-entries', JSON.stringify(entries));
+    } catch (e) {
+      console.error('Failed to save', e);
+    }
+  }
+
+  async function cycleDay(dateKey) {
+    const current = entries[dateKey] || null;
+    const idx = CYCLE.indexOf(current);
+    const next = CYCLE[(idx + 1) % CYCLE.length];
+    if (next === null) {
+      delete entries[dateKey];
+    } else {
+      entries[dateKey] = next;
+    }
+    await saveEntries();
+    render();
+  }
+
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      currentView = tab.dataset.view;
+      render();
+    });
+  });
+
+  document.getElementById('prevBtn').addEventListener('click', () => {
+    shiftAnchor(-1);
+  });
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    shiftAnchor(1);
+  });
+  document.getElementById('todayBtn').addEventListener('click', () => {
+    anchorDate = new Date();
+    render();
+  });
+
+  function shiftAnchor(dir) {
+    const d = new Date(anchorDate);
+    if (currentView === 'month') d.setMonth(d.getMonth() + dir);
+    else if (currentView === 'year') d.setFullYear(d.getFullYear() + dir);
+    anchorDate = d;
+    render();
+  }
+
+  const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const MONTH_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+  function render() {
+    const container = document.getElementById('viewContainer');
+    const label = document.getElementById('periodLabel');
+    container.innerHTML = '';
+
+    if (currentView === 'month') {
+      renderMonth(container, label);
+    } else {
+      renderYear(container, label);
+    }
+  }
+
+  function renderMonth(container, label) {
+    const y = anchorDate.getFullYear();
+    const m = anchorDate.getMonth();
+    label.textContent = `${MONTH_NAMES[m]} ${y}`;
+
+    const grid = document.createElement('div');
+    grid.className = 'month-grid';
+
+    DAY_NAMES.forEach(dn => {
+      const hdr = document.createElement('div');
+      hdr.className = 'weekday-hdr';
+      hdr.textContent = dn;
+      grid.appendChild(hdr);
+    });
+
+    const firstDay = new Date(y, m, 1);
+    const startPad = firstDay.getDay();
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+
+    for (let i = 0; i < startPad; i++) {
+      const pad = document.createElement('div');
+      pad.className = 'month-cell empty-pad';
+      grid.appendChild(pad);
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const d = new Date(y, m, day);
+      const key = fmtKey(d);
+      const color = entries[key];
+
+      const cell = document.createElement('div');
+      cell.className = 'month-cell' + (color ? ' filled ' + COLOR_CLASS[color] : '') + (key === todayKey ? ' today' : '');
+      cell.textContent = day;
+
+      cell.addEventListener('click', () => cycleDay(key));
+
+      grid.appendChild(cell);
+    }
+
+    container.appendChild(grid);
+  }
+
+  function renderYear(container, label) {
+    const y = anchorDate.getFullYear();
+    label.textContent = `${y}`;
+
+    const grid = document.createElement('div');
+    grid.className = 'year-grid';
+
+    const start = new Date(y, 0, 1);
+    const isLeap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    const totalDays = isLeap ? 366 : 365;
+
+    for (let i = 0; i < totalDays; i++) {
+      const d = new Date(y, 0, 1 + i);
+      const key = fmtKey(d);
+      const color = entries[key];
+
+      const cell = document.createElement('div');
+      cell.className = 'year-cell' + (color ? ' ' + COLOR_CLASS[color] : '') + (key === todayKey ? ' today' : '');
+      cell.title = `${MONTH_NAMES[d.getMonth()]} ${d.getDate()}, ${y}`;
+
+      cell.addEventListener('click', () => cycleDay(key));
+
+      grid.appendChild(cell);
+    }
+
+    container.appendChild(grid);
+  }
+
+  async function init() {
+    const now = new Date();
+    document.getElementById('todayPill').textContent =
+      `${DAY_NAMES[now.getDay()]}, ${MONTH_SHORT[now.getMonth()]} ${now.getDate()}`;
+
+    await loadEntries();
+    render();
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const json = JSON.stringify(entries);
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(json).then(() => {
+          alert('Copied your data to the clipboard. Paste it somewhere safe.');
+        }).catch(() => {
+          prompt('Copy this data:', json);
+        });
+      } else {
+        prompt('Copy this data:', json);
+      }
+    });
+
+    document.getElementById('importBtn').addEventListener('click', async () => {
+      const pasted = prompt('Paste your exported data here:');
+      if (!pasted) return;
+      try {
+        const parsed = JSON.parse(pasted);
+        entries = parsed;
+        await saveEntries();
+        render();
+        alert('Data imported.');
+      } catch (e) {
+        alert('That did not look like valid exported data. Nothing was changed.');
+      }
+    });
+  }
+
+  init();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(err => {
+        console.error('Service worker registration failed', err);
+      });
+    });
+  }
+})();
+</script>
+
+</body>
+</html>
