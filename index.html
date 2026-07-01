@@ -5,21 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Activity</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#FAF7F0">
+<meta name="theme-color" content="#F4F2ED">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Activity">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root {
-    --paper: #FAF7F0;
+    --paper: #F4F2ED;
     --ink: #2B2A26;
     --ink-soft: #6E6B60;
     --line: #E4DFD1;
-    --yellow: #C9C9C4;
-    --light-green: #7C9D39;
-    --medium-green: #528124;
-    --dark-green: #2D6514;
+    --yellow: #E9E4D6;
+    --light-green: #E4EB9C;
+    --medium-green: #709140;
+    --dark-green: #2D5128;
     --empty: #EFEAE0;
   }
 
@@ -194,18 +194,49 @@
   .legend-item { display: flex; align-items: center; gap: 6px; }
   .legend-dot { width: 10px; height: 10px; border-radius: 3px; }
 
-  .hint {
-    text-align: center;
-    color: var(--ink-soft);
+  .stats-box {
+    margin-top: 18px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: rgba(0,0,0,0.015);
+  }
+  .stats-title {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     font-size: 11px;
-    margin: 10px 0 0;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+    margin: 0 0 10px;
+    font-weight: 600;
+  }
+  .stats-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .stats-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 13px;
+  }
+  .stats-row-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink);
+  }
+  .stats-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+  .stats-row-value {
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-soft);
   }
 
   .data-io {
     display: flex;
     justify-content: center;
-    gap: 16px;
     margin-top: 14px;
   }
   .io-btn {
@@ -258,12 +289,15 @@
   </div>
 
   <div class="legend">
-    <div class="legend-item"><span class="legend-dot c-yellow"></span>Neutral</div>
-    <div class="legend-item"><span class="legend-dot c-light-green"></span>10%</div>
-    <div class="legend-item"><span class="legend-dot c-medium-green"></span>20–40%</div>
-    <div class="legend-item"><span class="legend-dot c-dark-green"></span>50%+</div>
+    <div class="legend-item"><span class="legend-dot c-yellow"></span>Steady state</div>
+    <div class="legend-item"><span class="legend-dot c-light-green"></span>4k (decrease 10%)</div>
+    <div class="legend-item"><span class="legend-dot c-medium-green"></span>5k–7k (decrease 20–40%)</div>
+    <div class="legend-item"><span class="legend-dot c-dark-green"></span>8k+ (decrease 50%+)</div>
   </div>
-  <p class="hint">Tap a day to cycle: neutral → 10% → 20–40% → 50%+ → clear.</p>
+  <div class="stats-box" id="statsBox">
+    <h3 class="stats-title" id="statsTitle">Year to date</h3>
+    <div class="stats-rows" id="statsRows"></div>
+  </div>
   <div class="data-io">
     <button class="io-btn" id="exportBtn">Export data</button>
     <button class="io-btn" id="importBtn">Import data</button>
@@ -279,8 +313,8 @@
     'dark-green': 'c-dark-green'
   };
 
-  // Tap-cycle order: empty -> yellow -> light-green -> medium-green -> dark-green -> empty
-  const CYCLE = [null, 'yellow', 'light-green', 'medium-green', 'dark-green'];
+  // Tap-cycle order: gray (default) -> 10% -> 20-40% -> 50%+ -> back to gray
+  const CYCLE = ['yellow', 'light-green', 'medium-green', 'dark-green'];
 
   let entries = {}; // { "YYYY-MM-DD": "color-key" }
   let currentView = 'month';
@@ -313,16 +347,103 @@
   }
 
   async function cycleDay(dateKey) {
-    const current = entries[dateKey] || null;
+    const current = entries[dateKey] || 'yellow';
     const idx = CYCLE.indexOf(current);
     const next = CYCLE[(idx + 1) % CYCLE.length];
-    if (next === null) {
-      delete entries[dateKey];
-    } else {
-      entries[dateKey] = next;
-    }
+    entries[dateKey] = next;
     await saveEntries();
     render();
+  }
+
+  const STATS_LABELS = {
+    'yellow': 'Steady state',
+    'light-green': '4k',
+    'medium-green': '5k–7k',
+    'dark-green': '8k+'
+  };
+
+  function renderStats() {
+    const now = new Date();
+    const msPerDay = 24 * 60 * 60 * 1000;
+
+    let periodStart, periodEnd, title, daysPassed;
+
+    if (currentView === 'month') {
+      const viewedYear = anchorDate.getFullYear();
+      const viewedMonth = anchorDate.getMonth();
+      periodStart = new Date(viewedYear, viewedMonth, 1);
+      const daysInViewedMonth = new Date(viewedYear, viewedMonth + 1, 0).getDate();
+      const isCurrentMonth = viewedYear === now.getFullYear() && viewedMonth === now.getMonth();
+      const isPastMonth = viewedYear < now.getFullYear() ||
+        (viewedYear === now.getFullYear() && viewedMonth < now.getMonth());
+
+      if (isCurrentMonth) {
+        daysPassed = now.getDate(); // 1st through today
+      } else if (isPastMonth) {
+        daysPassed = daysInViewedMonth; // whole month has passed
+      } else {
+        daysPassed = 0; // future month, nothing has happened yet
+      }
+      title = 'Month to date';
+    } else {
+      const viewedYear = anchorDate.getFullYear();
+      periodStart = new Date(viewedYear, 0, 1);
+      const isCurrentYear = viewedYear === now.getFullYear();
+      const isPastYear = viewedYear < now.getFullYear();
+
+      if (isCurrentYear) {
+        daysPassed = Math.floor((now - periodStart) / msPerDay) + 1;
+      } else if (isPastYear) {
+        const isLeap = (viewedYear % 4 === 0 && viewedYear % 100 !== 0) || viewedYear % 400 === 0;
+        daysPassed = isLeap ? 366 : 365;
+      } else {
+        daysPassed = 0;
+      }
+      title = 'Year to date';
+    }
+
+    const counts = { 'yellow': 0, 'light-green': 0, 'medium-green': 0, 'dark-green': 0 };
+
+    for (let i = 0; i < daysPassed; i++) {
+      const d = new Date(periodStart.getFullYear(), periodStart.getMonth(), periodStart.getDate() + i);
+      const key = fmtKey(d);
+      const color = entries[key] || 'yellow';
+      counts[color] = (counts[color] || 0) + 1;
+    }
+
+    const titleEl = document.getElementById('statsTitle');
+    if (titleEl) titleEl.textContent = title;
+
+    const rowsContainer = document.getElementById('statsRows');
+    if (!rowsContainer) return;
+    rowsContainer.innerHTML = '';
+
+    CYCLE.forEach(colorKey => {
+      const pct = daysPassed > 0 ? Math.round((counts[colorKey] / daysPassed) * 100) : 0;
+
+      const row = document.createElement('div');
+      row.className = 'stats-row';
+
+      const labelWrap = document.createElement('div');
+      labelWrap.className = 'stats-row-label';
+
+      const dot = document.createElement('span');
+      dot.className = 'stats-dot ' + COLOR_CLASS[colorKey];
+
+      const label = document.createElement('span');
+      label.textContent = STATS_LABELS[colorKey];
+
+      labelWrap.appendChild(dot);
+      labelWrap.appendChild(label);
+
+      const value = document.createElement('span');
+      value.className = 'stats-row-value';
+      value.textContent = `${pct}%`;
+
+      row.appendChild(labelWrap);
+      row.appendChild(value);
+      rowsContainer.appendChild(row);
+    });
   }
 
   document.querySelectorAll('.tab').forEach(tab => {
@@ -367,6 +488,8 @@
     } else {
       renderYear(container, label);
     }
+
+    renderStats();
   }
 
   function renderMonth(container, label) {
@@ -397,10 +520,10 @@
     for (let day = 1; day <= daysInMonth; day++) {
       const d = new Date(y, m, day);
       const key = fmtKey(d);
-      const color = entries[key];
+      const color = entries[key] || 'yellow';
 
       const cell = document.createElement('div');
-      cell.className = 'month-cell' + (color ? ' filled ' + COLOR_CLASS[color] : '') + (key === todayKey ? ' today' : '');
+      cell.className = 'month-cell filled ' + COLOR_CLASS[color] + (key === todayKey ? ' today' : '');
       cell.textContent = day;
 
       cell.addEventListener('click', () => cycleDay(key));
@@ -425,10 +548,10 @@
     for (let i = 0; i < totalDays; i++) {
       const d = new Date(y, 0, 1 + i);
       const key = fmtKey(d);
-      const color = entries[key];
+      const color = entries[key] || 'yellow';
 
       const cell = document.createElement('div');
-      cell.className = 'year-cell' + (color ? ' ' + COLOR_CLASS[color] : '') + (key === todayKey ? ' today' : '');
+      cell.className = 'year-cell ' + COLOR_CLASS[color] + (key === todayKey ? ' today' : '');
       cell.title = `${MONTH_NAMES[d.getMonth()]} ${d.getDate()}, ${y}`;
 
       cell.addEventListener('click', () => cycleDay(key));

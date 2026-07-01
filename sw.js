@@ -1,4 +1,4 @@
-const CACHE_NAME = 'activity-cache-v1';
+const CACHE_NAME = 'activity-cache-v2';
 const FILES_TO_CACHE = [
   './',
   './index.html',
